@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KS Executor</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/editor/editor.main.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+</head>
+<body>
+    <!-- Custom Background Image Layer -->
+    <div class="custom-bg-layer" id="customBgLayer"></div>
+
+    <div class="executor-container" id="executorContainer">
+        <!-- Header -->
+        <div class="header">
+            <!-- LEFT: Logo + API Switcher -->
+            <div class="header-left">
+                <div class="logo">
+                    <svg class="logo-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span class="logo-text">KS Executor</span>
+                    <span class="version-badge">v2.0</span>
+                </div>
+
+                <!-- API Switcher — version-badge 옆 -->
+                <div class="api-switcher" id="apiSwitcher">
+                    <button class="api-switcher-btn" onclick="toggleApiDropdown()" id="apiSwitcherBtn" title="Switch API">
+                        <svg class="api-btn-icon" id="apiBtnIcon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M13 2L4.5 13.5H11.5L11 22L19.5 10.5H12.5L13 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span class="api-label" id="apiLabel">Velocity</span>
+                        <i data-feather="chevron-down" class="api-chevron" id="apiChevron"></i>
+                    </button>
+                    <div class="api-dropdown" id="apiDropdown">
+                        <div class="api-dropdown-header">API Backend</div>
+                        <div class="api-option api-option-active" id="apiOptVelocity" onclick="switchApi('velocity')">
+                            <svg class="api-opt-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M13 2L4.5 13.5H11.5L11 22L19.5 10.5H12.5L13 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <div class="api-opt-info">
+                                <span class="api-opt-name">Velocity</span>
+                                <span class="api-opt-desc">VelocityAPI — Full feature support</span>
+                            </div>
+                            <span class="api-opt-check" id="checkVelocity"><i data-feather="check"></i></span>
+                        </div>
+                        <div class="api-option" id="apiOptQuorum" onclick="switchApi('quorum')">
+                            <svg class="api-opt-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M12 2L3 7V12C3 16.418 7.03 20.567 12 22C16.97 20.567 21 16.418 21 12V7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <polyline points="9 12 11 14 15 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <div class="api-opt-info">
+                                <span class="api-opt-name">Xeno</span>
+                                <span class="api-opt-desc">QuorumAPI — Xeno executor backend</span>
+                            </div>
+                            <span class="api-opt-check" id="checkQuorum" style="display:none"><i data-feather="check"></i></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: Status + Window Controls -->
+            <div class="header-controls">
+                <div class="status-indicator" id="statusIndicator">
+                    <span class="status-dot"></span>
+                    <span class="status-text" data-i18n="status_not_attached">Not Attached</span>
+                </div>
+                <button class="header-btn minimize-btn" onclick="minimizeWindow()" aria-label="Minimize">
+                    <i data-feather="minus"></i>
+                </button>
+                <button class="header-btn close-btn" onclick="closeWindow()" aria-label="Close">
+                    <i data-feather="x"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <div class="sidebar-section">
+                    <h3 data-i18n="sidebar_scripts">Scripts</h3>
+                    <div class="script-list" id="scriptList">
+                        <div class="script-item" onclick="loadScript('Infinite Yield')">
+                            <i data-feather="file-text"></i>
+                            <span>Infinite Yield</span>
+                        </div>
+                        <div class="script-item" onclick="loadScript('Dex Explorer')">
+                            <i data-feather="search"></i>
+                            <span>Dex Explorer</span>
+                        </div>
+                        <div class="script-item" onclick="loadScript('Remote Spy')">
+                            <i data-feather="activity"></i>
+                            <span>Remote Spy</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="sidebar-section">
+                    <h3 data-i18n="sidebar_options">Options</h3>
+                    <div class="option-item" id="sidebarAutoAttachItem">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="autoAttach" onchange="toggleAutoAttach()">
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <span data-i18n="option_auto_attach">Auto Attach</span>
+                    </div>
+                    <div class="option-item">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="topMost" onchange="toggleTopMost()">
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <span data-i18n="option_always_on_top">Always on Top</span>
+                    </div>
+                    <div class="more-options-wrapper">
+                        <button class="more-options-btn" onclick="openSettings()">
+                            <i data-feather="settings"></i>
+                            <span data-i18n="btn_more_options">More Options</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Editor Area -->
+            <div class="editor-area">
+                <div class="tab-bar">
+                    <button class="tab-scroll-btn tab-scroll-left" onclick="scrollTabs('left')" aria-label="Scroll left">
+                        <i data-feather="chevron-left"></i>
+                    </button>
+                    <div class="tabs-container" id="tabsContainer">
+                        <div class="tab active" data-tab="1" onclick="switchTab(1)">
+                            <i data-feather="file"></i>
+                            <span class="tab-name">Script 1</span>
+                            <span class="tab-close" onclick="closeTab(event, 1)">
+                                <i data-feather="x"></i>
+                            </span>
+                        </div>
+                    </div>
+                    <button class="tab-scroll-btn tab-scroll-right" onclick="scrollTabs('right')" aria-label="Scroll right">
+                        <i data-feather="chevron-right"></i>
+                    </button>
+                    <button class="add-tab-btn" onclick="addNewTab()" aria-label="Add new tab">
+                        <i data-feather="plus"></i>
+                    </button>
+                </div>
+
+                <div class="editor-container" id="editorContainer"></div>
+
+                <div class="button-bar">
+                    <button class="action-btn inject-btn" onclick="inject()">
+                        <i data-feather="zap"></i>
+                        <span data-i18n="btn_inject">Inject</span>
+                    </button>
+                    <button class="action-btn execute-btn" onclick="execute()">
+                        <i data-feather="play"></i>
+                        <span data-i18n="btn_execute">Execute</span>
+                    </button>
+                    <button class="action-btn clear-btn" onclick="clearEditor()">
+                        <i data-feather="trash-2"></i>
+                        <span data-i18n="btn_clear">Clear</span>
+                    </button>
+                    <button class="action-btn open-btn" onclick="openFile()">
+                        <i data-feather="file"></i>
+                        <span data-i18n="btn_open">Open</span>
+                    </button>
+                    <button class="action-btn save-btn" onclick="saveFile()">
+                        <i data-feather="save"></i>
+                        <span data-i18n="btn_save">Save</span>
+                    </button>
+                    <button class="action-btn kill-btn" onclick="killRoblox()">
+                        <i data-feather="x-circle"></i>
+                        <span data-i18n="btn_kill_roblox">Kill Roblox</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Console Area -->
+        <div class="console-area">
+            <div class="console-header">
+                <div class="console-title">
+                    <i data-feather="terminal"></i>
+                    <span data-i18n="console_output">Console Output</span>
+                </div>
+                <div class="console-controls">
+                    <button class="console-copy-btn" onclick="copyConsoleContent()" title="Copy console content">
+                        <i data-feather="copy"></i>
+                    </button>
+                    <button class="console-clear-btn" onclick="clearConsole()">
+                        <i data-feather="trash"></i>
+                        <span data-i18n="btn_console_clear">Clear</span>
+                    </button>
+                </div>
+            </div>
+            <div class="console-content" id="consoleContent"></div>
+        </div>
+    </div>
+
+    <!-- ==================== SETTINGS MODAL ==================== -->
+    <div class="settings-overlay" id="settingsOverlay" style="display:none;" onclick="closeSettingsOverlay(event)">
+        <div class="settings-window" id="settingsWindow" onclick="event.stopPropagation()">
+            <div class="settings-header">
+                <div class="settings-header-title">
+                    <i data-feather="settings"></i>
+                    <span data-i18n="settings_title">Settings</span>
+                </div>
+                <button class="settings-close-btn" onclick="closeSettings()">
+                    <i data-feather="x"></i>
+                </button>
+            </div>
+            <div class="settings-tabs">
+                <button class="settings-tab active" data-settings-tab="general" onclick="switchSettingsTab('general')">
+                    <i data-feather="sliders"></i>
+                    <span data-i18n="settings_tab_general">General</span>
+                </button>
+                <button class="settings-tab" data-settings-tab="api" onclick="switchSettingsTab('api')">
+                    <i data-feather="cpu"></i>
+                    <span>API</span>
+                </button>
+                <button class="settings-tab" data-settings-tab="visual" onclick="switchSettingsTab('visual')">
+                    <i data-feather="eye"></i>
+                    <span data-i18n="settings_tab_visual">Visual</span>
+                </button>
+                <button class="settings-tab" data-settings-tab="language" onclick="switchSettingsTab('language')">
+                    <i data-feather="globe"></i>
+                    <span data-i18n="settings_tab_language">Language</span>
+                </button>
+            </div>
+            <div class="settings-content">
+                <!-- General Tab -->
+                <div class="settings-panel active" id="settingsPanel_general">
+                    <!-- Xeno Mode Banner (redesigned) -->
+                    <div class="xeno-mode-banner" id="apiModeBanner" style="display:none">
+                        <div class="xeno-banner-top">
+                            <div class="xeno-banner-icon">
+                                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M12 2L3 7V12C3 16.418 7.03 20.567 12 22C16.97 20.567 21 16.418 21 12V7L12 2Z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <polyline points="9 12 11 14 15 10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </div>
+                            <div class="xeno-banner-info">
+                                <span class="xeno-banner-title">Xeno Mode Active</span>
+                                <span class="xeno-banner-sub">QuorumAPI Backend</span>
+                            </div>
+                            <button class="xeno-switch-btn" onclick="switchApi('velocity')">
+                                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+                                    <path d="M13 2L4.5 13.5H11.5L11 22L19.5 10.5H12.5L13 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                Velocity
+                            </button>
+                        </div>
+                        <div class="xeno-banner-desc">Auto Inject is managed by Quorum internally. Some options below are unavailable in Xeno mode.</div>
+                    </div>
+
+                    <div class="settings-group">
+                        <div class="settings-item" id="settingsAutoInjectItem">
+                            <div class="settings-item-info">
+                                <span class="settings-item-label" data-i18n="setting_auto_inject">Auto Inject</span>
+                                <span class="settings-item-desc" data-i18n="setting_auto_inject_desc">Automatically inject when Roblox is detected</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="settingAutoInject" onchange="onSettingChanged('autoInject', this.checked)">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="settings-item">
+                            <div class="settings-item-info">
+                                <span class="settings-item-label" data-i18n="setting_save_script">Save Script</span>
+                                <span class="settings-item-desc" data-i18n="setting_save_script_desc">Persist scripts when executor is reloaded</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="settingSaveScript" onchange="onSettingChanged('saveScript', this.checked)">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="settings-item">
+                            <div class="settings-item-info">
+                                <span class="settings-item-label" data-i18n="setting_auto_execute">Auto Execute</span>
+                                <span class="settings-item-desc" data-i18n="setting_auto_execute_desc">Automatically execute script after injection</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="settingAutoExecute" onchange="onSettingChanged('autoExecute', this.checked)">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="settings-item">
+                            <div class="settings-item-info">
+                                <span class="settings-item-label" data-i18n="setting_save_configs">Save Setting Configs</span>
+                                <span class="settings-item-desc" data-i18n="setting_save_configs_desc">Save all settings to file for next launch</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="settingSaveConfigs" checked onchange="onSettingChanged('saveConfigs', this.checked)">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- API Tab -->
+                <div class="settings-panel" id="settingsPanel_api">
+                    <div class="settings-group">
+                        <div class="settings-item settings-item-vertical">
+                            <div class="settings-item-info">
+                                <span class="settings-item-label">API Backend</span>
+                                <span class="settings-item-desc">Select the executor API backend to use</span>
+                            </div>
+                            <div class="api-selector">
+                                <!-- Velocity option -->
+                                <div class="api-select-option selected" id="apiItemVelocity" onclick="switchApiFromSettings('velocity')">
+                                    <span class="api-select-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M13 2L4.5 13.5H11.5L11 22L19.5 10.5H12.5L13 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </svg>
+                                    </span>
+                                    <div class="api-select-info">
+                                        <span class="api-select-name">Velocity</span>
+                                        <span class="api-select-desc">VelocityAPI — Full feature support. Auto Inject &amp; Auto Execute available.</span>
+                                    </div>
+                                    <span class="api-select-check" id="checkApiVelocity"><i data-feather="check"></i></span>
+                                </div>
+                                <!-- Xeno option -->
+                                <div class="api-select-option" id="apiItemXeno" onclick="switchApiFromSettings('quorum')">
+                                    <span class="api-select-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M12 2L3 7V12C3 16.418 7.03 20.567 12 22C16.97 20.567 21 16.418 21 12V7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            <polyline points="9 12 11 14 15 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </svg>
+                                    </span>
+                                    <div class="api-select-info">
+                                        <span class="api-select-name">Xeno</span>
+                                        <span class="api-select-desc">QuorumAPI — Xeno executor backend. Injection managed by Quorum internally.</span>
+                                    </div>
+                                    <span class="api-select-check" id="checkApiXeno" style="display:none"><i data-feather="check"></i></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visual Tab -->
+                <div class="settings-panel" id="settingsPanel_visual">
+                    <div class="settings-group">
+                        <div class="settings-item">
+                            <div class="settings-item-info">
+                                <span class="settings-item-label" data-i18n="setting_top_most">Top Most</span>
+                                <span class="settings-item-desc" data-i18n="setting_top_most_desc">Keep executor window always on top</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="settingTopMost" onchange="onSettingChanged('topMost', this.checked)">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="settings-item settings-item-vertical">
+                            <div class="settings-item-info">
+                                <span class="settings-item-label" data-i18n="setting_custom_bg">Custom Background</span>
+                                <span class="settings-item-desc" data-i18n="setting_custom_bg_desc">Set a custom background image for the executor</span>
+                            </div>
+                            <div class="settings-bg-row">
+                                <button class="settings-small-btn" onclick="selectBgImage()" data-i18n="btn_browse">Browse</button>
+                                <button class="settings-small-btn settings-danger-btn" onclick="removeBgImage()" data-i18n="btn_remove">Remove</button>
+                                <span class="bg-filename" id="bgFileName" data-i18n="setting_no_image">No image selected</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Language Tab -->
+                <div class="settings-panel" id="settingsPanel_language">
+                    <div class="settings-group">
+                        <div class="settings-item settings-item-vertical">
+                            <div class="settings-item-info">
+                                <span class="settings-item-label" data-i18n="setting_language">Language</span>
+                                <span class="settings-item-desc" data-i18n="setting_language_desc">Select the display language for the executor</span>
+                            </div>
+                            <div class="language-selector">
+                                <div class="language-option selected" data-lang="en" onclick="setLanguage('en')">
+                                    <span class="lang-flag">🇺🇸</span>
+                                    <span class="lang-name">English</span>
+                                    <span class="lang-check"><i data-feather="check"></i></span>
+                                </div>
+                                <div class="language-option" data-lang="system" onclick="setLanguage('system')">
+                                    <span class="lang-flag">🖥️</span>
+                                    <span class="lang-name" data-i18n="lang_system">System Language</span>
+                                    <span class="lang-check"><i data-feather="check"></i></span>
+                                </div>
+                                <div class="language-option" data-lang="ko" onclick="setLanguage('ko')">
+                                    <span class="lang-flag">🇰🇷</span>
+                                    <span class="lang-name">한국어</span>
+                                    <span class="lang-check"><i data-feather="check"></i></span>
+                                </div>
+                                <div class="language-option" data-lang="zh" onclick="setLanguage('zh')">
+                                    <span class="lang-flag">🇨🇳</span>
+                                    <span class="lang-name">中文</span>
+                                    <span class="lang-check"><i data-feather="check"></i></span>
+                                </div>
+                                <div class="language-option" data-lang="ja" onclick="setLanguage('ja')">
+                                    <span class="lang-flag">🇯🇵</span>
+                                    <span class="lang-name">日本語</span>
+                                    <span class="lang-check"><i data-feather="check"></i></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
+    <script src="script.js"></script>
+    <script>
+        feather.replace();
+    </script>
+</body>
+</html>
